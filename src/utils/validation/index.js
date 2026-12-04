@@ -53,6 +53,11 @@ export function validateDebt(d, { today = todayISO() } = {}) {
   if (!Object.values(DEBT_DIRECTION).includes(d.direction)) errors.direction = 'Choose who owes whom.'
   if (!Object.values(DEBT_STATUS).includes(d.status)) errors.status = 'Invalid status.'
   if (d.description && d.description.length > 300) errors.description = 'Keep the reason under 300 characters.'
+  // The due date may be in the future (that's the point of a reminder), but not before the debt date.
+  if (d.dueDate) {
+    if (!isValidISODate(d.dueDate)) errors.dueDate = 'Choose a valid due date.'
+    else if (isValidISODate(d.date) && d.dueDate < d.date) errors.dueDate = 'Due date cannot be before the debt date.'
+  }
   return { valid: Object.keys(errors).length === 0, errors }
 }
 

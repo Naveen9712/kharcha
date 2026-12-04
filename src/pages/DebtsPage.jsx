@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, CircleDashed, HandCoins, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlarmClock, ArrowDownLeft, ArrowUpRight, CheckCircle2, CircleDashed, HandCoins, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ExportMenu } from '../components/common/ExportMenu'
 import { ConfirmDialog, Modal } from '../components/common/Modal'
 import { AmountInput, Badge, Button, Card, cx, EmptyState, Field, Input, PageHeader, Segmented, StatCard, Textarea } from '../components/common/ui'
@@ -8,6 +9,7 @@ import { useData } from '../context/DataContext'
 import { debtsDocument } from '../services/reportService'
 import { formatINR, paiseToInput, rupeesToPaise } from '../utils/currency'
 import { formatDisplayDate, todayISO } from '../utils/date'
+import { debtDueInfo, describeDue, reminderSettings } from '../utils/calculations/reminders'
 
 function DebtDialog({ debt, onClose }) {
   const { actions, people, peopleById } = useData()
@@ -18,6 +20,7 @@ function DebtDialog({ debt, onClose }) {
     amount: debt ? paiseToInput(debt.amountPaise) : '',
     description: debt?.description ?? '',
     date: debt?.date ?? today,
+    dueDate: debt?.dueDate ?? '',
     status: debt?.status ?? 'not_cleared',
   })
   const [errors, setErrors] = useState({})
@@ -31,9 +34,10 @@ function DebtDialog({ debt, onClose }) {
     if (!form.personName.trim()) local.person = "Enter the person's name."
     if (!Number.isInteger(amountPaise) || amountPaise <= 0) local.amount = 'Enter a valid amount.'
     if (form.date > today) local.date = 'Future dates are not allowed.'
+    if (form.dueDate && form.dueDate < form.date) local.dueDate = 'Due date cannot be before the debt date.'
     if (Object.keys(local).length) return setErrors(local)
     const existing = people.find((p) => p.name.toLowerCase() === form.personName.trim().toLowerCase())
-    const input = { personId: existing?.id, personName: form.personName, direction: form.direction, amountPaise, description: form.description, date: form.date, status: form.status }
+    const input = { personId: existing?.id, personName: form.personName, direction: form.direction, amountPaise, description: form.description, date: form.date, dueDate: form.dueDate || null, status: form.status }
     setBusy(true)
     try {
       if (debt) await actions.updateDebt(debt.id, input)
@@ -87,9 +91,14 @@ function DebtDialog({ debt, onClose }) {
             <AmountInput value={form.amount} onChange={(e) => set({ amount: e.target.value })} invalid={!!errors.amount} />
           </Field>
         </div>
-        <Field label="Date" error={errors.date} required>
-          <Input type="date" max={today} value={form.date} onChange={(e) => set({ date: e.target.value })} invalid={!!errors.date} />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Date" error={errors.date} required>
+            <Input type="date" max={today} value={form.date} onChange={(e) => set({ date: e.target.value })} invalid={!!errors.date} />
+          </Field>
+          <Field label="Due date (optional)" error={errors.dueDate} hint="You'll get a reminder before it's due.">
+            <Input type="date" min={form.date} value={form.dueDate} onChange={(e) => set({ dueDate: e.target.value })} invalid={!!errors.dueDate} />
+          </Field>
+        </div>
         <Field label="Reason / description" error={errors.description}>
           <Textarea value={form.description} onChange={(e) => set({ description: e.target.value })} maxLength={300} placeholder="e.g. Borrowed for train tickets" />
         </Field>
@@ -110,18 +119,30 @@ function DebtDialog({ debt, onClose }) {
 }
 
 export default function DebtsPage() {
-  const { debts, peopleById, ctx, actions } = useData()
+  const { debts, peopleById, ctx, actions, settings, today } = useData()
+  const [params] = useSearchParams()
+  const lead = reminderSettings(settings).debts.daysBefore
   const [dialog, setDialog] = useState(null)
   const [toDelete, setToDelete] = useState(null)
-  const [status, setStatus] = useState('not_cleared')
+  const [status, setStatus] = useState(() => (params.get('status') === 'due' ? 'due' : 'not_cleared'))
   const [direction, setDirection] = useState('all')
 
   const open = debts.filter((d) => d.status === 'not_cleared')
   const iOwe = open.filter((d) => d.direction === 'i_owe').reduce((a, d) => a + d.amountPaise, 0)
   const owesMe = open.filter((d) => d.direction === 'owes_me').reduce((a, d) => a + d.amountPaise, 0)
   const rows = useMemo(
-    () => debts.filter((d) => (status === 'all' || d.status === status) && (direction === 'all' || d.direction === direction)).sort((a, b) => b.date.localeCompare(a.date)),
-    [debts, status, direction],
+    () =>
+      debts
+        .filter((d) => {
+          if (direction !== 'all' && d.direction !== direction) return false
+          if (status === 'due') {
+            const info = debtDueInfo(d, today)
+            return info && info.days <= lead
+          }
+          return status === 'all' || d.status === status
+        })
+        .sort((a, b) => (status === 'due' ? a.dueDate.localeCompare(b.dueDate) : b.date.localeCompare(a.date))),
+    [debts, status, direction, today, lead],
   )
 
   return (
@@ -146,11 +167,11 @@ export default function DebtsPage() {
 
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
-          <Segmented size="sm" ariaLabel="Status filter" value={status} onChange={setStatus} options={[{ value: 'not_cleared', label: 'Not cleared' }, { value: 'cleared', label: 'Cleared' }, { value: 'all', label: 'All' }]} />
+          <Segmented size="sm" ariaLabel="Status filter" value={status} onChange={setStatus} options={[{ value: 'not_cleared', label: 'Not cleared' }, { value: 'due', label: 'Due / overdue' }, { value: 'cleared', label: 'Cleared' }, { value: 'all', label: 'All' }]} />
           <Segmented size="sm" ariaLabel="Direction filter" value={direction} onChange={setDirection} options={[{ value: 'all', label: 'Both' }, { value: 'i_owe', label: 'I owe' }, { value: 'owes_me', label: 'Owed to me' }]} />
         </div>
         {!rows.length ? (
-          <EmptyState icon={HandCoins} title={debts.length ? 'Nothing here' : 'No debts recorded'} description={debts.length ? 'No debts match these filters.' : 'Record money you borrowed or lent to keep track until it’s repaid.'} action={!debts.length && <Button icon={Plus} onClick={() => setDialog({})}>Record debt</Button>} />
+          <EmptyState icon={HandCoins} title={debts.length ? 'Nothing here' : 'No debts recorded'} description={debts.length ? (status === 'due' ? `No uncleared debts are overdue or due within ${lead} day${lead === 1 ? '' : 's'}.` : 'No debts match these filters.') : 'Record money you borrowed or lent to keep track until it’s repaid.'} action={!debts.length && <Button icon={Plus} onClick={() => setDialog({})}>Record debt</Button>} />
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((d, i) => {
@@ -166,6 +187,16 @@ export default function DebtsPage() {
                         {peopleById.get(d.personId)?.name ?? 'Unknown'}
                         {mine ? '' : ' owes you'}
                       </p>
+                      {(() => {
+                        const info = debtDueInfo(d, today)
+                        if (!info) return null
+                        const urgent = info.days <= lead
+                        return (
+                          <Badge tone={info.state === 'overdue' ? 'danger' : urgent ? 'owed' : 'neutral'} icon={AlarmClock} className="mt-0.5">
+                            {urgent ? describeDue(info) : `Due ${formatDisplayDate(d.dueDate, 'dd MMM yyyy')}`}
+                          </Badge>
+                        )
+                      })()}
                       <p className="truncate text-xs text-muted">
                         {d.description || 'No reason given'} · {formatDisplayDate(d.date)}
                         {cleared && d.clearedAt && ` · cleared ${new Date(d.clearedAt).toLocaleDateString('en-IN')}`}

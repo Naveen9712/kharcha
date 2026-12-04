@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# local env + e2e artifacts
+.env.local
+.env.*.local
+e2e/shots/
+e2e/legacy.json

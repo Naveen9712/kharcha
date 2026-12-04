@@ -108,8 +108,8 @@ export async function loadSampleData(db, { months = 8, seed = 42 } = {}) {
   await db.expenses.createMany(records.map((r, i) => ({ ...r, serialNo: serials[i] })))
 
   await db.debts.createMany([
-    { personId: friends[0].id, direction: 'i_owe', amountPaise: 250000, description: 'Borrowed for concert tickets', date: toISODate(addDays(fromISODate(today), -12)), dueDate: null, status: 'not_cleared', clearedAt: null },
-    { personId: friends[1].id, direction: 'owes_me', amountPaise: 500000, description: 'Lent for laptop repair', date: toISODate(addDays(fromISODate(today), -40)), dueDate: null, status: 'not_cleared', clearedAt: null },
+    { personId: friends[0].id, direction: 'i_owe', amountPaise: 250000, description: 'Borrowed for concert tickets', date: toISODate(addDays(fromISODate(today), -12)), dueDate: toISODate(addDays(fromISODate(today), 1)), status: 'not_cleared', clearedAt: null },
+    { personId: friends[1].id, direction: 'owes_me', amountPaise: 500000, description: 'Lent for laptop repair', date: toISODate(addDays(fromISODate(today), -40)), dueDate: toISODate(addDays(fromISODate(today), -5)), status: 'not_cleared', clearedAt: null },
     { personId: friends[2].id, direction: 'owes_me', amountPaise: 120000, description: 'Train ticket', date: toISODate(addDays(fromISODate(today), -70)), dueDate: null, status: 'cleared', clearedAt: new Date().toISOString() },
   ])
 

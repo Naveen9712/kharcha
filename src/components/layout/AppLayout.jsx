@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { LogOut, Menu, Moon, Plus, Sun, X, IndianRupee, ShieldAlert } from 'lucide-react'
+import { LogOut, Menu, Moon, Plus, Sun, X, IndianRupee } from 'lucide-react'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { APP_NAME, APP_TAGLINE } from '../../constants'
@@ -12,6 +12,9 @@ import { formatINR } from '../../utils/currency'
 import { MonthPicker } from '../common/pickers'
 import { Button, cx, Skeleton } from '../common/ui'
 import { ExpenseDetailModal, QuickAddModal } from '../expenses/ExpenseModals'
+import { ReminderBanners } from './ReminderBanners'
+import { MigrationBanner } from './MigrationBanner'
+import { useReminders } from '../../context/ReminderContext'
 
 /** Freezes the routed element for the lifetime of its wrapper so exiting pages don't re-render the next route. */
 function FrozenOutlet() {
@@ -51,6 +54,8 @@ function Logo() {
 function NavList({ onNavigate }) {
   const { debts, expenses } = useData()
   const pendingDebts = debts.filter((d) => d.status === 'not_cleared').length
+  const dueDebts = useReminders()?.reminders.debts
+  const urgent = dueDebts?.items.length ?? 0
   return (
     <nav className="flex flex-col gap-5" aria-label="Main">
       {NAV_GROUPS.map((g) => (
@@ -70,7 +75,12 @@ function NavList({ onNavigate }) {
                       {isActive && <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-brand-soft" transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }} />}
                       <item.icon className={cx('relative h-[18px] w-[18px]', isActive ? 'text-brand' : 'text-muted group-hover:text-ink-2')} />
                       <span className="relative flex-1">{item.label}</span>
-                      {item.to === '/debts' && pendingDebts > 0 && <span className="relative rounded-full bg-owed-soft px-1.5 text-[10px] font-bold text-owed tabular">{pendingDebts}</span>}
+                      {item.to === '/debts' && urgent > 0 && (
+                        <span title={`${urgent} due or overdue`} className={cx('relative rounded-full px-1.5 text-[10px] font-bold text-white tabular', dueDebts.overdue ? 'bg-danger' : 'bg-owed')}>
+                          {urgent}
+                        </span>
+                      )}
+                      {item.to === '/debts' && !urgent && pendingDebts > 0 && <span className="relative rounded-full bg-owed-soft px-1.5 text-[10px] font-bold text-owed tabular">{pendingDebts}</span>}
                       {item.to === '/transactions' && expenses.length > 0 && <span className="relative text-[10px] font-bold text-muted tabular">{expenses.length}</span>}
                     </>
                   )}
@@ -98,7 +108,7 @@ function OwedCard() {
 }
 
 function ProfileMenu() {
-  const { session, logout } = useAuth()
+  const { user, logout } = useAuth()
   const { settings } = useData()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
@@ -107,14 +117,14 @@ function ProfileMenu() {
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
   }, [])
-  const name = settings.displayName || session?.username || 'Admin'
+  const name = user?.name || settings.displayName || user?.username || 'You'
   return (
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-xl p-1 pr-2 transition hover:bg-surface-2" aria-haspopup="menu" aria-expanded={open}>
         <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-[#f59e0b] to-[#ef4444] text-xs font-extrabold text-white">{name[0]?.toUpperCase()}</span>
         <span className="hidden text-left lg:block">
           <span className="block text-xs leading-tight font-bold text-ink">{name}</span>
-          <span className="block text-[10px] leading-tight text-muted">@{session?.username}</span>
+          <span className="block text-[10px] leading-tight text-muted">@{user?.username}</span>
         </span>
       </button>
       <AnimatePresence>
@@ -122,7 +132,7 @@ function ProfileMenu() {
           <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border border-line bg-surface p-1.5 shadow-pop" role="menu">
             <div className="px-3 py-2">
               <p className="text-sm font-bold text-ink">{name}</p>
-              <p className="text-xs text-muted">Local account · data stays in this browser</p>
+              <p className="text-xs text-muted">@{user?.username} · data saved to your account</p>
             </div>
             <Link to="/settings" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 text-sm text-ink-2 hover:bg-surface-2" role="menuitem">
               Settings
@@ -140,7 +150,6 @@ function ProfileMenu() {
 export function AppLayout() {
   const location = useLocation()
   const { settings, actions } = useData()
-  const { session } = useAuth()
   const { openQuickAdd, selectedMonth, setSelectedMonth, sidebarOpen, setSidebarOpen } = useUI()
   const dark = settings.theme === 'dark' || (settings.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   const showMonth = MONTH_SELECTOR_PATHS.includes(location.pathname)
@@ -215,13 +224,9 @@ export function AppLayout() {
           )}
         </header>
 
-        {session?.usingDefault && (
-          <div className="mx-auto max-w-[1400px] px-4 pt-4 sm:px-6">
-            <Link to="/settings#security" className="flex items-center gap-2 rounded-xl border border-owed/30 bg-owed-soft px-3 py-2 text-xs font-semibold text-owed">
-              <ShieldAlert className="h-4 w-4 shrink-0" /> You're using the default admin password. Change it in Settings →
-            </Link>
-          </div>
-        )}
+        <ReminderBanners />
+
+        <MigrationBanner />
 
         <main className="mx-auto max-w-[1400px] px-4 pt-6 pb-28 sm:px-6 lg:pb-12">
           <AnimatePresence mode="wait">

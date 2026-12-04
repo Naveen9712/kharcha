@@ -1,0 +1,25 @@
+# Render Blueprint for the Kharcha frontend (static site).
+# The rewrite route sends API calls to the PHP backend on Hostinger, so the
+# browser only ever talks to kharcha-2hse.onrender.com (first-party cookies).
+services:
+  - type: web
+    name: kharcha
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: /api/v1/
+      - key: VITE_API_CROSS_SITE
+        value: "false"
+    routes:
+      - type: rewrite
+        source: /api/v1/*
+        destination: https://kharcha.zenirox.com/api/v1/*
+    headers:
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache

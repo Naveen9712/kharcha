@@ -1,11 +1,13 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
-import { Skeleton } from './components/common/ui'
+import { Button, Skeleton } from './components/common/ui'
 import { AppLayout } from './components/layout/AppLayout'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider, useData } from './context/DataContext'
 import { UIProvider } from './context/UIContext'
+import { ReminderProvider } from './context/ReminderContext'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 
@@ -37,56 +39,118 @@ function PageFallback() {
   )
 }
 
+function FullScreen({ children }) {
+  return <div className="grid min-h-dvh place-items-center p-6 text-center">{children}</div>
+}
+
+const Spinner = ({ label = 'Loading' }) => (
+  <div className="flex flex-col items-center gap-3">
+    <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand/20 border-t-brand" aria-label={label} />
+    <p className="text-sm text-muted">{label}…</p>
+  </div>
+)
+
 function DataGate({ children }) {
-  const { loading, error } = useData()
+  const { loading, error, actions } = useData()
+  const { logout } = useAuth()
+  const [retrying, setRetrying] = useState(false)
   if (error)
     return (
-      <div className="grid min-h-dvh place-items-center p-6 text-center">
-        <div>
+      <FullScreen>
+        <div className="max-w-sm">
           <p className="text-lg font-bold text-ink">Could not load your data</p>
           <p className="mt-1 text-sm text-muted">{error}</p>
+          <div className="mt-5 flex justify-center gap-2">
+            <Button
+              icon={RefreshCw}
+              loading={retrying}
+              onClick={async () => {
+                setRetrying(true)
+                try {
+                  await actions.reload()
+                } catch {
+                  /* error state stays */
+                } finally {
+                  setRetrying(false)
+                }
+              }}
+            >
+              Try again
+            </Button>
+            <Button variant="secondary" onClick={logout}>
+              Log out
+            </Button>
+          </div>
         </div>
-      </div>
+      </FullScreen>
     )
   if (loading)
     return (
-      <div className="grid min-h-dvh place-items-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand/20 border-t-brand" aria-label="Loading" />
-      </div>
+      <FullScreen>
+        <Spinner label="Loading your data" />
+      </FullScreen>
     )
   return children
 }
 
 function AppRoutes() {
-  const { session, checking } = useAuth()
-  if (checking) return null
+  const { session, checking, offline, refresh } = useAuth()
+  if (checking)
+    return (
+      <FullScreen>
+        <Spinner label="Connecting" />
+      </FullScreen>
+    )
+  if (offline && !session)
+    return (
+      <FullScreen>
+        <div className="max-w-sm">
+          <p className="text-lg font-bold text-ink">Can't reach Kharcha right now</p>
+          <p className="mt-1 text-sm text-muted">{offline}</p>
+          <Button icon={RefreshCw} className="mt-5" onClick={refresh}>
+            Try again
+          </Button>
+        </div>
+      </FullScreen>
+    )
   if (!session) return <LoginPage />
   return (
-    <DataGate>
-      <UIProvider>
-        <Suspense fallback={<div className="p-6"><PageFallback /></div>}>
-          <Routes>
-            <Route element={<AppLayout />}>
-              <Route index element={<DashboardPage />} />
-              <Route path="transactions" element={<TransactionsPage />} />
-              <Route path="add" element={<AddExpensePage />} />
-              <Route path="edit/:id" element={<AddExpensePage />} />
-              <Route path="analytics" element={<AnalyticsPage />} />
-              <Route path="summary" element={<SummaryPage />} />
-              <Route path="reports/weekly" element={<WeeklyReportPage />} />
-              <Route path="reports/monthly" element={<MonthlyReportPage />} />
-              <Route path="reports/yearly" element={<YearlyReportPage />} />
-              <Route path="categories" element={<CategoriesPage />} />
-              <Route path="people" element={<PeoplePage />} />
-              <Route path="debts" element={<DebtsPage />} />
-              <Route path="recurring" element={<RecurringPage />} />
-              <Route path="settings" element={<SettingsPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
-          </Routes>
-        </Suspense>
-      </UIProvider>
-    </DataGate>
+    // Keyed by account: switching users always starts from a clean state.
+    <DataProvider key={session.user.username}>
+      <DataGate>
+        <UIProvider>
+          <ReminderProvider>
+            <Suspense
+              fallback={
+                <div className="p-6">
+                  <PageFallback />
+                </div>
+              }
+            >
+              <Routes>
+                <Route element={<AppLayout />}>
+                  <Route index element={<DashboardPage />} />
+                  <Route path="transactions" element={<TransactionsPage />} />
+                  <Route path="add" element={<AddExpensePage />} />
+                  <Route path="edit/:id" element={<AddExpensePage />} />
+                  <Route path="analytics" element={<AnalyticsPage />} />
+                  <Route path="summary" element={<SummaryPage />} />
+                  <Route path="reports/weekly" element={<WeeklyReportPage />} />
+                  <Route path="reports/monthly" element={<MonthlyReportPage />} />
+                  <Route path="reports/yearly" element={<YearlyReportPage />} />
+                  <Route path="categories" element={<CategoriesPage />} />
+                  <Route path="people" element={<PeoplePage />} />
+                  <Route path="debts" element={<DebtsPage />} />
+                  <Route path="recurring" element={<RecurringPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Route>
+              </Routes>
+            </Suspense>
+          </ReminderProvider>
+        </UIProvider>
+      </DataGate>
+    </DataProvider>
   )
 }
 
@@ -94,10 +158,8 @@ export default function App() {
   return (
     <HashRouter>
       <AuthProvider>
-        <DataProvider>
-          <AppRoutes />
-          <Toaster position="top-center" richColors closeButton toastOptions={{ style: { fontFamily: 'inherit', borderRadius: 14 } }} />
-        </DataProvider>
+        <AppRoutes />
+        <Toaster position="top-center" richColors closeButton toastOptions={{ style: { fontFamily: 'inherit', borderRadius: 14 } }} />
       </AuthProvider>
     </HashRouter>
   )

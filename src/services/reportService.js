@@ -151,8 +151,8 @@ export function debtsDocument(debts, ctx) {
     tables: [
       {
         title: 'Debts',
-        columns: [text('Date', 'date', 13), text('Person', 'person', 18), text('Direction', 'direction', 14), text('Reason', 'description', 30), text('Status', 'status', 12), money('Amount')],
-        rows: debts.map((d) => ({ date: formatDisplayDate(d.date), person: ctx.peopleById.get(d.personId)?.name ?? 'Unknown', direction: d.direction === 'i_owe' ? 'You owe' : 'Owes you', description: d.description, status: d.status === 'cleared' ? 'Cleared' : 'Not cleared', amount: d.amountPaise })),
+        columns: [text('Date', 'date', 13), text('Person', 'person', 18), text('Direction', 'direction', 14), text('Reason', 'description', 30), text('Due', 'due', 13), text('Status', 'status', 12), money('Amount')],
+        rows: debts.map((d) => ({ date: formatDisplayDate(d.date), person: ctx.peopleById.get(d.personId)?.name ?? 'Unknown', direction: d.direction === 'i_owe' ? 'You owe' : 'Owes you', description: d.description, due: d.dueDate ? formatDisplayDate(d.dueDate) : '', status: d.status === 'cleared' ? 'Cleared' : 'Not cleared', amount: d.amountPaise })),
       },
     ],
   }

@@ -1,4 +1,5 @@
 import { DEFAULT_ADMIN } from '../constants'
+import { DEFAULT_REMINDERS } from '../utils/calculations/reminders'
 import { generateId } from '../utils/id'
 import { sha256 } from '../utils/sha256'
 
@@ -8,6 +9,9 @@ export const DEFAULT_SETTINGS = {
   defaultPaymentMethod: 'upi',
   pageSize: 25,
   reduceMotion: false,
+  reminders: DEFAULT_REMINDERS,
+  reminderDismissals: {}, // { endOfDay: 'yyyy-MM-dd', debts: 'yyyy-MM-dd' } — "hide for today"
+  notificationLog: {}, // { endOfDay: 'yyyy-MM-dd', debts: 'yyyy-MM-dd' } — phone notification sent today
 }
 
 export function createSettingsService(db) {

@@ -9,6 +9,7 @@ import { loadSampleData } from './sampleData'
 import { createAuthService, createSettingsService, DEFAULT_SETTINGS } from './settingsService'
 import { createDatabase } from './storage/db'
 import { createLocalStorageAdapter } from './storage/localStorageAdapter'
+import { createApiServices } from './api'
 
 /**
  * Wires every service to one database. To move to a real backend, pass a different
@@ -53,5 +54,9 @@ export function createServices(adapter = createLocalStorageAdapter()) {
   return services
 }
 
+/**
+ * The app uses the PHP API. The local (LocalStorage) services above are kept for the
+ * unit tests and to read data saved by the earlier browser-only version (migration).
+ */
 let singleton = null
-export const getServices = () => (singleton ??= createServices())
+export const getServices = () => (singleton ??= createApiServices())

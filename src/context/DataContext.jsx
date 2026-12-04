@@ -4,6 +4,7 @@ import { getServices } from '../services'
 import { DEFAULT_SETTINGS } from '../services/settingsService'
 import { pastOnly } from '../utils/calculations/aggregate'
 import { todayISO } from '../utils/date'
+import { cacheTheme } from '../services/storage/uiPrefs'
 
 const DataContext = createContext(null)
 const ALL = ['expenses', 'categories', 'people', 'debts', 'recurring', 'settings']
@@ -21,6 +22,12 @@ export function DataProvider({ children }) {
 
   const reload = useCallback(
     async (keys = ALL) => {
+      // Full reload from the API = one bootstrap call (it also generates due recurring expenses).
+      if (services.bootstrap && keys.length >= ALL.length) {
+        const b = await services.bootstrap()
+        setState((s) => ({ ...s, expenses: b.expenses, categories: b.categories, people: b.people, debts: b.debts, recurring: b.recurring, settings: b.settings, loading: false, error: null }))
+        return b
+      }
       const loaders = {
         expenses: () => services.expenses.list(),
         categories: () => services.categories.list(),
@@ -49,8 +56,14 @@ export function DataProvider({ children }) {
     ;(async () => {
       try {
         await services.init()
-        await runRecurring(todayISO())
-        if (alive) await reload()
+        if (services.bootstrap) {
+          const b = await reload()
+          const n = b?.meta?.generatedRecurring
+          if (n) toast.success(`${n} recurring expense${n === 1 ? '' : 's'} added`, { description: 'Generated from your recurring schedules.' })
+        } else {
+          await runRecurring(todayISO())
+          if (alive) await reload()
+        }
         if (!services.persistent) toast.warning('Browser storage is unavailable — data will not be saved after you close this tab.')
       } catch (err) {
         console.error(err)
@@ -85,6 +98,7 @@ export function DataProvider({ children }) {
     const apply = () => {
       const t = state.settings.theme
       const dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+      cacheTheme(t)
       document.documentElement.classList.toggle('dark', dark)
     }
     apply()
@@ -170,7 +184,6 @@ export function DataProvider({ children }) {
         if (await runRecurring(todayISO())) await reload(['expenses', 'recurring'])
       },
       storageInfo: () => s.storageInfo(),
-      changeCredentials: (data) => s.auth.changeCredentials(data),
     }
   }, [services, act, reload, runRecurring])
 

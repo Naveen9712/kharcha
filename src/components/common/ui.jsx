@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { motion } from 'framer-motion'
 import { ArrowDownRight, ArrowUpRight, Loader2, Minus } from 'lucide-react'
-import { forwardRef, useId } from 'react'
+import { Children, cloneElement, forwardRef, isValidElement, useId } from 'react'
 import { formatINR, formatPercent } from '../../utils/currency'
 
 export const cx = clsx
@@ -66,15 +66,23 @@ export function CardHeader({ title, subtitle, action, className, icon: Icon }) {
 
 /* ---------- Form fields ---------- */
 export function Field({ label, error, hint, children, className, htmlFor, required }) {
+  // Link the label to its control automatically so screen readers announce it
+  // and clicking the label focuses the input (only for a single, id-less control).
+  const autoId = useId()
+  // The first real form control in the field (not a layout wrapper) gets the label.
+  const items = Children.toArray(children)
+  const target = htmlFor || !label ? -1 : items.findIndex((c) => isValidElement(c) && !['div', 'span', 'p'].includes(c.type))
+  const forId = target < 0 ? htmlFor : (items[target].props.id ?? autoId)
+  const control = target < 0 || items[target].props.id !== undefined ? children : items.map((c, i) => (i === target ? cloneElement(c, { id: autoId }) : c))
   return (
     <div className={cx('flex flex-col gap-1.5', className)}>
       {label && (
-        <label htmlFor={htmlFor} className="text-xs font-semibold text-ink-2">
+        <label htmlFor={forId} className="text-xs font-semibold text-ink-2">
           {label}
           {required && <span className="ml-0.5 text-danger">*</span>}
         </label>
       )}
-      {children}
+      {control}
       {error ? <p className="text-xs font-medium text-danger">{error}</p> : hint ? <p className="text-xs text-muted">{hint}</p> : null}
     </div>
   )
@@ -93,7 +101,15 @@ export const Textarea = forwardRef(function Textarea({ className, invalid, ...pr
 
 export const Select = forwardRef(function Select({ className, invalid, children, ...props }, ref) {
   return (
-    <select ref={ref} className={cx(inputBase, 'h-10 cursor-pointer appearance-none bg-[length:16px] bg-[right_10px_center] bg-no-repeat pr-9', invalid ? 'border-danger' : 'border-line', className)} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }} {...props}>
+    <select
+      ref={ref}
+      className={cx(inputBase, 'h-10 cursor-pointer appearance-none bg-[length:16px] bg-[right_10px_center] bg-no-repeat pr-9', invalid ? 'border-danger' : 'border-line', className)}
+      style={{
+        backgroundImage:
+          "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
+      }}
+      {...props}
+    >
       {children}
     </select>
   )
@@ -131,7 +147,11 @@ export function Segmented({ options, value, onChange, size = 'md', className, ar
             role="radio"
             aria-checked={active}
             onClick={() => onChange(o.value)}
-            className={cx('relative flex flex-1 items-center justify-center gap-1.5 rounded-lg font-semibold whitespace-nowrap transition-colors', size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-xs sm:text-[13px]', active ? (o.activeClass ?? 'text-ink') : 'text-muted hover:text-ink')}
+            className={cx(
+              'relative flex flex-1 items-center justify-center gap-1.5 rounded-lg font-semibold whitespace-nowrap transition-colors',
+              size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-xs sm:text-[13px]',
+              active ? (o.activeClass ?? 'text-ink') : 'text-muted hover:text-ink',
+            )}
           >
             {active && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-lg bg-surface shadow-card" transition={{ type: 'spring', bounce: 0.15, duration: 0.35 }} />}
             <span className="relative flex items-center gap-1.5">
@@ -183,7 +203,12 @@ export function Delta({ pct, label, className, invert = false }) {
   const Icon = flat ? Minus : up ? ArrowUpRight : ArrowDownRight
   return (
     <span className={cx('inline-flex items-center gap-1 text-xs', className)}>
-      <span className={cx('inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-bold tabular', flat ? 'bg-surface-2 text-muted' : good ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger')}>
+      <span
+        className={cx(
+          'inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-bold tabular',
+          flat ? 'bg-surface-2 text-muted' : good ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger',
+        )}
+      >
         <Icon className="h-3 w-3" />
         {flat ? '0%' : formatPercent(Math.abs(pct)).replace('+', '')}
       </span>
@@ -194,7 +219,13 @@ export function Delta({ pct, label, className, invert = false }) {
 
 /* ---------- Stat card ---------- */
 export function StatCard({ label, value, icon: Icon, delta, deltaLabel, hint, accent = 'brand', className, children, index = 0 }) {
-  const accents = { brand: 'bg-brand-soft text-brand-ink', owed: 'bg-owed-soft text-owed', danger: 'bg-danger-soft text-danger', success: 'bg-success-soft text-success', neutral: 'bg-surface-2 text-ink-2' }
+  const accents = {
+    brand: 'bg-brand-soft text-brand-ink',
+    owed: 'bg-owed-soft text-owed',
+    danger: 'bg-danger-soft text-danger',
+    success: 'bg-success-soft text-success',
+    neutral: 'bg-surface-2 text-ink-2',
+  }
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
       <Card className={cx('group relative h-full overflow-hidden p-5 transition-shadow hover:shadow-pop', className)}>
@@ -271,7 +302,13 @@ export function RankList({ rows, valueKey = 'total', emptyText = 'No data yet', 
               <span className="font-bold text-ink tabular">{formatINR(r[valueKey])}</span>
             </div>
             <div className="mt-1.5 ml-6 h-1.5 overflow-hidden rounded-full bg-surface-2">
-              <motion.div className="h-full rounded-full" style={{ background: r.color || 'var(--brand)' }} initial={{ width: 0 }} animate={{ width: `${(r[valueKey] / max) * 100}%` }} transition={{ duration: 0.6, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }} />
+              <motion.div
+                className="h-full rounded-full"
+                style={{ background: r.color || 'var(--brand)' }}
+                initial={{ width: 0 }}
+                animate={{ width: `${(r[valueKey] / max) * 100}%` }}
+                transition={{ duration: 0.6, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
+              />
             </div>
           </button>
         </li>
@@ -289,7 +326,14 @@ export function Toggle({ checked, onChange, label, description, id }) {
         <span className="block text-sm font-semibold text-ink">{label}</span>
         {description && <span className="block text-xs text-muted">{description}</span>}
       </span>
-      <button id={tid} type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className={cx('relative h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-brand' : 'bg-line-strong')}>
+      <button
+        id={tid}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={cx('relative h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-brand' : 'bg-line-strong')}
+      >
         <motion.span layout transition={{ type: 'spring', stiffness: 500, damping: 32 }} className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow', checked ? 'right-0.5' : 'left-0.5')} />
       </button>
     </label>
