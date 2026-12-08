@@ -560,6 +560,73 @@ function DataSection() {
   )
 }
 
+function DeleteAccountSection() {
+  const { auth, logout } = useAuth()
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState({ password: '', reason: '', confirm: '' })
+  const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
+  const close = () => {
+    setOpen(false)
+    setForm({ password: '', reason: '', confirm: '' })
+    setErrors({})
+  }
+  const submit = async () => {
+    setBusy(true)
+    setErrors({})
+    try {
+      await auth.deleteAccount(form)
+      toast.success('Your account has been deleted')
+      await logout()
+    } catch (err) {
+      if (err.errors) setErrors(err.errors)
+      else toast.error(err.message)
+      setBusy(false)
+    }
+  }
+  return (
+    <Section id="delete-account" icon={AlertTriangle} title="Delete account" subtitle="Permanently remove your account and everything in it">
+      <div className="flex flex-col gap-3 rounded-2xl border border-danger/30 bg-danger-soft/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-ink-2">
+          Deletes your login, every expense, person, debt, recurring item, setting and feedback. This can't be undone — download a backup first if you might need your data.
+        </p>
+        <Button variant="danger" icon={Trash2} onClick={() => setOpen(true)} className="shrink-0">
+          Delete my account
+        </Button>
+      </div>
+      <Modal
+        open={open}
+        onClose={close}
+        title="Delete your account?"
+        description="Everything is removed permanently. You'll be logged out."
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={close}>
+              Cancel
+            </Button>
+            <Button variant="danger" loading={busy} disabled={form.confirm !== 'DELETE' || !form.password} onClick={submit}>
+              Delete forever
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <Field label="Your password" error={errors.password}>
+            <Input type="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} invalid={!!errors.password} />
+          </Field>
+          <Field label="Why are you leaving? (optional)" hint="Helps us improve. Kept without your name.">
+            <Input value={form.reason} maxLength={500} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
+          </Field>
+          <Field label="Type DELETE to confirm" error={errors.confirm}>
+            <Input value={form.confirm} autoCapitalize="characters" autoComplete="off" onChange={(e) => setForm({ ...form, confirm: e.target.value })} />
+          </Field>
+        </div>
+      </Modal>
+    </Section>
+  )
+}
+
 export default function SettingsPage() {
   const { settings, actions } = useData()
   const { hash } = useLocation()
@@ -639,6 +706,7 @@ export default function SettingsPage() {
       <RemindersSection />
       <SecuritySection />
       <DataSection />
+      <DeleteAccountSection />
     </div>
   )
 }

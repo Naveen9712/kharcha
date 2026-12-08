@@ -3,7 +3,7 @@ import { validateBackup } from '../backupService'
 import { createLocalStorageAdapter, createMemoryStorage } from '../storage/localStorageAdapter'
 import { createApiClient } from './client'
 
-const q = (params) => {
+const q = (params = {}) => {
   const s = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString()
   return s ? `?${s}` : ''
 }
@@ -93,6 +93,7 @@ export function createApiServices(client = createApiClient()) {
     changePassword: (data) => client.post('auth/change-password', data),
     updateSecurityQuestions: (data) => client.put('auth/security-questions', data),
     updateProfile: (data) => client.put('auth/profile', data),
+    deleteAccount: (data) => client.post('auth/delete-account', data),
   }
 
   return {
@@ -107,6 +108,37 @@ export function createApiServices(client = createApiClient()) {
     settings,
     backup,
     auth,
+    feedback: {
+      list: () => client.get('feedback'),
+      // Photos are base64 in the JSON body; allow more time on slow mobile data.
+      create: (input) => client.post('feedback', input, { timeout: 90000 }),
+      remove: (id) => client.del(`feedback/${id}`),
+      photo: (feedbackId, photoId) => client.blob(`feedback/${feedbackId}/photos/${photoId}`),
+      inbox: (params = {}) => client.get('admin/feedback' + q(params)),
+      update: (id, patch) => client.put(`admin/feedback/${id}`, patch),
+    },
+    admin: {
+      session: () => client.get('admin/session'),
+      elevate: (password) => client.post('admin/elevate', { password }),
+      lock: () => client.post('admin/lock'),
+      overview: (params) => client.get('admin/overview' + q(params)),
+      users: (params) => client.get('admin/users' + q(params)),
+      exportUsers: (params) => client.get('admin/users/export' + q(params), { timeout: 60000 }),
+      user: (id) => client.get(`admin/users/${id}`),
+      setStatus: (id, status, reason) => client.post(`admin/users/${id}/status`, { status, reason }),
+      logoutUser: (id) => client.post(`admin/users/${id}/logout`),
+      unlock: (id) => client.post(`admin/users/${id}/unlock`),
+      resetPassword: (id) => client.post(`admin/users/${id}/reset-password`),
+      setRole: (id, role) => client.put(`admin/users/${id}/role`, { role }),
+      deleteUser: (id, confirm, reason) => client.post(`admin/users/${id}/delete`, { confirm, reason }),
+      events: (params) => client.get('admin/events' + q(params)),
+      deleted: (params) => client.get('admin/deleted-accounts' + q(params)),
+      audit: (params) => client.get('admin/audit' + q(params)),
+      system: () => client.get('admin/system'),
+      feedback: (params) => client.get('admin/feedback' + q(params)),
+      updateFeedback: (id, patch) => client.put(`admin/feedback/${id}`, patch),
+      deleteFeedback: (id) => client.del(`admin/feedback/${id}`),
+    },
     init: async () => {},
     bootstrap: () => client.get('bootstrap', { timeout: 60000 }),
     /** Demo data: generated in memory with the existing generator, then imported (merge). */

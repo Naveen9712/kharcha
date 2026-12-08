@@ -205,7 +205,7 @@ export default function DebtsPage() {
                   </div>
                   <div className="flex items-center justify-between gap-3 sm:justify-end">
                     <span className={cx('text-base font-extrabold tabular', cleared ? 'text-muted line-through' : 'text-ink')}>{formatINR(d.amountPaise)}</span>
-                    <button type="button" onClick={() => actions.setDebtStatus(d.id, cleared ? 'not_cleared' : 'cleared')} className={cx('inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition', cleared ? 'bg-success-soft text-success' : 'bg-owed-soft text-owed hover:brightness-95')} title="Toggle cleared">
+                    <button type="button" onClick={() => actions.setDebtStatus(d.id, cleared ? 'not_cleared' : 'cleared')} className={cx('inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold sm:px-2.5 sm:py-1.5 transition', cleared ? 'bg-success-soft text-success' : 'bg-owed-soft text-owed hover:brightness-95')} title="Toggle cleared">
                       {cleared ? <CheckCircle2 className="h-3.5 w-3.5" /> : <CircleDashed className="h-3.5 w-3.5" />}
                       {cleared ? 'Cleared' : 'Not cleared'}
                     </button>

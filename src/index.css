@@ -131,3 +131,29 @@ input[type='date']::-webkit-calendar-picker-indicator {
     display: none !important;
   }
 }
+
+/* Horizontal scrollers that are swiped on phones: hide the scrollbar, keep scrolling. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Touch screens: give small inline text links a finger-sized hit area without moving anything. */
+@media (pointer: coarse), (max-width: 639px) {
+  .tap-link {
+    padding-block: 0.625rem;
+    margin-block: -0.625rem;
+  }
+}
+
+/* Phones: a grid with no column template sizes its single column to its widest
+   content, which can push cards past the screen edge. Let it shrink instead.
+   Only grids without a base grid-cols-* class are affected; sm:/md: layouts are untouched. */
+@media (max-width: 639px) {
+  .grid:not([class^='grid-cols-']):not([class*=' grid-cols-']) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,5 +1,6 @@
 export const APP_NAME = 'Kharcha'
 export const APP_TAGLINE = 'Smart expense tracker'
+export const APP_VERSION = '1.5.0'
 export const STORAGE_NAMESPACE = 'kharcha'
 export const SCHEMA_VERSION = 2
 

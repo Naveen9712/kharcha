@@ -66,7 +66,7 @@ export default function YearlyReportPage() {
               title={weekly ? 'Week-by-week spending' : '12-month spending'}
               subtitle={weekly ? 'Mon–Sun weeks of the year' : 'Click a month to open its report'}
               action={
-                <button type="button" onClick={() => setWeekly((w) => !w)} className="text-xs font-semibold text-brand hover:underline">
+                <button type="button" onClick={() => setWeekly((w) => !w)} className="tap-link text-xs font-semibold text-brand hover:underline">
                   Show {weekly ? 'months' : 'weeks'}
                 </button>
               }

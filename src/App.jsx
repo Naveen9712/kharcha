@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { Button, Skeleton } from './components/common/ui'
 import { AppLayout } from './components/layout/AppLayout'
@@ -9,6 +9,8 @@ import { DataProvider, useData } from './context/DataContext'
 import { UIProvider } from './context/UIContext'
 import { ReminderProvider } from './context/ReminderContext'
 import LoginPage from './pages/LoginPage'
+import { ForcePasswordChange } from './pages/ForcePasswordChange'
+const AdminApp = lazy(() => import('./admin/AdminApp'))
 import DashboardPage from './pages/DashboardPage'
 
 // Heavier pages load on demand.
@@ -24,6 +26,7 @@ const PeoplePage = lazy(() => import('./pages/PeoplePage'))
 const DebtsPage = lazy(() => import('./pages/DebtsPage'))
 const RecurringPage = lazy(() => import('./pages/RecurringPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const FeedbackPage = lazy(() => import('./pages/FeedbackPage'))
 
 function PageFallback() {
   return (
@@ -95,6 +98,20 @@ function DataGate({ children }) {
 
 function AppRoutes() {
   const { session, checking, offline, refresh } = useAuth()
+  const location = useLocation()
+  // The admin panel has its own login, lock screen and layout.
+  if (location.pathname === '/admin-panel' || location.pathname.startsWith('/admin-panel/'))
+    return (
+      <Suspense
+        fallback={
+          <FullScreen>
+            <Spinner label="Opening admin panel" />
+          </FullScreen>
+        }
+      >
+        <AdminApp />
+      </Suspense>
+    )
   if (checking)
     return (
       <FullScreen>
@@ -114,6 +131,7 @@ function AppRoutes() {
       </FullScreen>
     )
   if (!session) return <LoginPage />
+  if (session.user.mustChangePassword) return <ForcePasswordChange />
   return (
     // Keyed by account: switching users always starts from a clean state.
     <DataProvider key={session.user.username}>
@@ -143,6 +161,7 @@ function AppRoutes() {
                   <Route path="debts" element={<DebtsPage />} />
                   <Route path="recurring" element={<RecurringPage />} />
                   <Route path="settings" element={<SettingsPage />} />
+                  <Route path="feedback" element={<FeedbackPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>
               </Routes>

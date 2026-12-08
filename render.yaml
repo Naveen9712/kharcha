@@ -16,6 +16,13 @@ services:
       - type: rewrite
         source: /api/v1/*
         destination: https://kharcha.zenirox.com/api/v1/*
+      # Short address for the admin panel (the app switches to /#/admin-panel).
+      - type: rewrite
+        source: /admin-panel
+        destination: /index.html
+      - type: rewrite
+        source: /admin-panel/*
+        destination: /index.html
     headers:
       - path: /sw.js
         name: Cache-Control

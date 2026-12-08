@@ -85,17 +85,17 @@ export default function SummaryPage() {
         </PeriodCard>
         <PeriodCard icon={CalendarDays} question="How much did I spend this week?" value={formatINR(summary.week.current)} delta={summary.week.pct} deltaLabel="vs same days last week" download={<ExportMenu size="sm" variant="ghost" label="" getDocument={() => weeklyDocument(buildWeeklyReport(expenses, ctx, startOfMonth(t), weekIdx, today), ctx)} />}>
           <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
-            Week of {formatDisplayDate(summary.week.range.start, 'dd MMM')} (Mon) · <Link to="/reports/weekly" className="font-semibold text-brand">open report</Link>
+            Week of {formatDisplayDate(summary.week.range.start, 'dd MMM')} (Mon) · <Link to="/reports/weekly" className="tap-link font-semibold text-brand">open report</Link>
           </p>
         </PeriodCard>
         <PeriodCard icon={CalendarRange} question="How much did I spend this month?" value={formatINR(summary.month.current)} delta={summary.month.pct} deltaLabel="vs same days last month" download={<ExportMenu size="sm" variant="ghost" label="" getDocument={() => monthlyDocument(buildMonthlyReport(expenses, ctx, t, today), ctx)} />}>
           <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
-            {format(t, 'MMMM yyyy')} · <Link to="/reports/monthly" className="font-semibold text-brand">open report</Link>
+            {format(t, 'MMMM yyyy')} · <Link to="/reports/monthly" className="tap-link font-semibold text-brand">open report</Link>
           </p>
         </PeriodCard>
         <PeriodCard icon={BarChart3} question="How much did I spend this year?" value={formatINR(summary.year.current)} delta={summary.year.pct} deltaLabel="vs same point last year" download={<ExportMenu size="sm" variant="ghost" label="" getDocument={() => yearlyDocument(buildYearlyReport(expenses, ctx, t, today), ctx)} />}>
           <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
-            {format(t, 'yyyy')} so far · <Link to="/reports/yearly" className="font-semibold text-brand">open report</Link>
+            {format(t, 'yyyy')} so far · <Link to="/reports/yearly" className="tap-link font-semibold text-brand">open report</Link>
           </p>
         </PeriodCard>
       </section>

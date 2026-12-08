@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { getServices } from '../services'
-import { UNAUTHENTICATED_EVENT } from '../services/api/client'
+import { PASSWORD_CHANGE_EVENT, UNAUTHENTICATED_EVENT } from '../services/api/client'
 
 const AuthContext = createContext(null)
 
@@ -43,6 +43,13 @@ export function AuthProvider({ children }) {
     window.addEventListener(UNAUTHENTICATED_EVENT, onExpired)
     return () => window.removeEventListener(UNAUTHENTICATED_EVENT, onExpired)
   }, [])
+
+  // An admin issued a temporary password: re-read the account so the change-password screen shows.
+  useEffect(() => {
+    const onMustChange = () => refresh()
+    window.addEventListener(PASSWORD_CHANGE_EVENT, onMustChange)
+    return () => window.removeEventListener(PASSWORD_CHANGE_EVENT, onMustChange)
+  }, [refresh])
 
   const login = useCallback(
     async (username, password, opts) => {

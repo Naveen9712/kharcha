@@ -215,7 +215,7 @@ export default function CategoriesPage() {
                       <p className="truncate text-sm font-bold text-ink">{c.name}</p>
                       {c.isDefault && <Badge>Default</Badge>}
                     </div>
-                    <button type="button" onClick={() => navigate(`/transactions?category=${c.id}`)} className="text-xs text-muted hover:text-brand">
+                    <button type="button" onClick={() => navigate(`/transactions?category=${c.id}`)} className="tap-link text-left text-xs text-muted hover:text-brand">
                       <span className="font-bold text-ink tabular">{formatINR(s?.total ?? 0)}</span> · {s?.count ?? 0} txns · {grand ? (((s?.total ?? 0) / grand) * 100).toFixed(1) : '0.0'}%
                     </button>
                   </div>

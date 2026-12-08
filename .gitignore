@@ -28,3 +28,7 @@ dist-ssr
 .env.*.local
 e2e/shots/
 e2e/legacy.json
+e2e/mobile/
+e2e/shots-feedback/
+e2e/mobile-admin/
+e2e/shots-admin/

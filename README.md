@@ -122,3 +122,23 @@ tests/            calculations.test.js, services.test.js
 
 - `npm test` — 42 Vitest unit/service tests (calculations, splits, reminders, local services).
 - `e2e/backend_e2e.py` — 22-step browser test against the real PHP API (see `kharcha-backend/README.md`).
+- `e2e/feedback_e2e.py` — feedback form on a phone-sized screen (validation, photo resizing, 3-photo limit, private photo loading, admin reply).
+- `e2e/admin_e2e.py` — 14-step admin panel test: access control, overview, search, disable/enable, temporary password + forced change, CSV/Excel export, feedback reply, lock screen, self-deletion, deleted-accounts + audit log, phone layout.
+- `e2e/admin_mobile_audit.py` — layout check of every admin page at 320–768 px.
+- `e2e/mobile_audit.py` — opens every page, export menu, dialog and the sidebar at 320/360/390/430 px and reports horizontal overflow, clipped or off-screen text and small tap targets. Currently: 0 issues.
+
+## Feedback
+
+A page at **Feedback** (sidebar, or profile menu → *Send feedback*, which pre-selects the screen you were on). Users pick a type, write a message and attach up to 3 photos; photos are resized to max 1600 px JPEG in the browser (`src/utils/image.js`), which also strips location data. *My feedback* shows status and any reply. Accounts listed in the backend's `admin_usernames` also get an **Inbox** tab to triage and reply.
+
+## Admin panel (`/admin-panel`)
+
+`src/admin/` — a separate, role-protected area with its own login, password re-confirmation (lock screen) and layout. Pages: Overview (users, active/inactive, DAU/WAU/MAU, growth and activity charts with table views), Users (search, filters, sorting, pagination, CSV/Excel export), user detail (status, lockouts, counts, 60-day activity, event history; disable/enable, log out everywhere, unlock, temporary password, delete, role), Activity (trends + event log), Feedback (photos, status, replies), Deleted accounts, Team & roles, Audit log, System. All data comes from the API's tracking tables; admins never see amounts or descriptions. Staff get an *Admin panel* link in the profile menu. Users can delete their own account in Settings, and an admin-issued temporary password forces a password change (`src/pages/ForcePasswordChange.jsx`).
+
+## Mobile layout rules
+
+- Grids without a base column count get `minmax(0, 1fr)` below 640 px (`src/index.css`), so long content can't push cards off-screen.
+- Segmented controls scroll sideways instead of overflowing; the weekly report's week chips are a swipeable row on phones.
+- Download/Export menus open towards the side with room.
+- Small text links use `.tap-link` for a finger-sized hit area on touch screens.
+- The floating + button is hidden on form pages (Add/Edit expense, Feedback) so it never covers a submit button.

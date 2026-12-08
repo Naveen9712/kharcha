@@ -156,7 +156,7 @@ export default function PeoplePage() {
                 <div className="flex items-start gap-3">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand to-brand-strong text-base font-extrabold text-white dark:text-[#04201d]">{p.name[0]?.toUpperCase()}</span>
                   <div className="min-w-0 flex-1">
-                    <button type="button" onClick={() => setHistory(p)} className="truncate text-left text-sm font-bold text-ink hover:text-brand">
+                    <button type="button" onClick={() => setHistory(p)} className="tap-link max-w-full truncate text-left text-sm font-bold text-ink hover:text-brand">
                       {p.name}
                     </button>
                     <p className="truncate text-xs text-muted">{p.note || p.phone || `${p.s.count} shared expense${p.s.count === 1 ? '' : 's'}`}</p>

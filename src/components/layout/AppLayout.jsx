@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { LogOut, Menu, Moon, Plus, Sun, X, IndianRupee } from 'lucide-react'
+import { LogOut, Menu, MessageSquareHeart, ShieldCheck, Moon, Plus, Sun, X, IndianRupee } from 'lucide-react'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { APP_NAME, APP_TAGLINE } from '../../constants'
@@ -68,7 +68,12 @@ function NavList({ onNavigate }) {
                   to={item.to}
                   end={item.end}
                   onClick={onNavigate}
-                  className={({ isActive }) => cx('group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors', isActive ? 'text-brand-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink')}
+                  className={({ isActive }) =>
+                    cx(
+                      'group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors',
+                      isActive ? 'text-brand-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
+                    )
+                  }
                 >
                   {({ isActive }) => (
                     <>
@@ -111,6 +116,7 @@ function ProfileMenu() {
   const { user, logout } = useAuth()
   const { settings } = useData()
   const [open, setOpen] = useState(false)
+  const location = useLocation()
   const ref = useRef(null)
   useEffect(() => {
     const close = (e) => !ref.current?.contains(e.target) && setOpen(false)
@@ -129,15 +135,44 @@ function ProfileMenu() {
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border border-line bg-surface p-1.5 shadow-pop" role="menu">
+          <motion.div
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border border-line bg-surface p-1.5 shadow-pop"
+            role="menu"
+          >
             <div className="px-3 py-2">
               <p className="text-sm font-bold text-ink">{name}</p>
               <p className="text-xs text-muted">@{user?.username} · data saved to your account</p>
             </div>
-            <Link to="/settings" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 text-sm text-ink-2 hover:bg-surface-2" role="menuitem">
+            <Link to="/settings" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm text-ink-2 hover:bg-surface-2 sm:py-2" role="menuitem">
               Settings
             </Link>
-            <button type="button" onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-danger hover:bg-danger-soft" role="menuitem">
+            <Link
+              to={`/feedback${location.pathname !== '/feedback' ? `?from=${encodeURIComponent(location.pathname)}` : ''}`}
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-ink-2 hover:bg-surface-2 sm:py-2"
+              role="menuitem"
+            >
+              <MessageSquareHeart className="h-4 w-4" /> Send feedback
+            </Link>
+            {user?.isAdmin && (
+              <Link
+                to="/admin-panel"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2 sm:py-2"
+                role="menuitem"
+              >
+                <ShieldCheck className="h-4 w-4" /> Admin panel
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={logout}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-danger hover:bg-danger-soft sm:py-2"
+              role="menuitem"
+            >
               <LogOut className="h-4 w-4" /> Log out
             </button>
           </motion.div>
@@ -183,7 +218,13 @@ export function AppLayout() {
         {sidebarOpen && (
           <div className="fixed inset-0 z-40 lg:hidden">
             <motion.div className="absolute inset-0 bg-[#0b0e13]/45" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} />
-            <motion.aside initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', bounce: 0, duration: 0.35 }} className="absolute inset-y-0 left-0 flex w-72 flex-col bg-surface shadow-pop">
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
+              className="absolute inset-y-0 left-0 flex w-72 flex-col bg-surface shadow-pop"
+            >
               <div className="flex h-16 items-center justify-between px-4">
                 <Logo />
                 <Button variant="ghost" size="iconSm" icon={X} onClick={() => setSidebarOpen(false)} aria-label="Close menu" />
@@ -239,10 +280,19 @@ export function AppLayout() {
         </main>
       </div>
 
-      {/* Mobile floating add */}
-      <motion.button whileTap={{ scale: 0.92 }} type="button" onClick={() => openQuickAdd()} style={{ bottom: 'max(1.25rem, env(safe-area-inset-bottom))' }} className="fixed right-5 z-30 grid h-14 w-14 place-items-center rounded-2xl bg-brand text-white shadow-pop sm:hidden dark:text-[#04201d]" aria-label="Quick add expense">
-        <Plus className="h-6 w-6" />
-      </motion.button>
+      {/* Mobile floating add (hidden on forms where it would cover the submit button) */}
+      {!['/feedback', '/add'].includes(location.pathname) && !location.pathname.startsWith('/edit/') && (
+        <motion.button
+          whileTap={{ scale: 0.92 }}
+          type="button"
+          onClick={() => openQuickAdd()}
+          style={{ bottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+          className="fixed right-5 z-30 grid h-14 w-14 place-items-center rounded-2xl bg-brand text-white shadow-pop sm:hidden dark:text-[#04201d]"
+          aria-label="Quick add expense"
+        >
+          <Plus className="h-6 w-6" />
+        </motion.button>
+      )}
 
       <QuickAddModal />
       <ExpenseDetailModal />

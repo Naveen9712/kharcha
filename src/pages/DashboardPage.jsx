@@ -97,7 +97,7 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader icon={Lightbulb} title="Insights" subtitle={monthLabel} action={<Link to="/analytics" className="text-xs font-semibold text-brand hover:underline">More →</Link>} />
+          <CardHeader icon={Lightbulb} title="Insights" subtitle={monthLabel} action={<Link to="/analytics" className="tap-link text-xs font-semibold text-brand hover:underline">More →</Link>} />
           <div className="grid grid-cols-1 gap-0.5 p-2 sm:grid-cols-2 xl:grid-cols-1">
             {r.count ? (
               <>
@@ -183,7 +183,7 @@ export default function DashboardPage() {
 
       {/* Recent */}
       <Card className="overflow-hidden">
-        <CardHeader icon={Receipt} title="Recent transactions" action={<Link to="/transactions" className="text-xs font-semibold text-brand hover:underline">View all →</Link>} className="pb-4" />
+        <CardHeader icon={Receipt} title="Recent transactions" action={<Link to="/transactions" className="tap-link text-xs font-semibold text-brand hover:underline">View all →</Link>} className="pb-4" />
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
           <ExpenseTable rows={recent} paginate={false} />
         </motion.div>

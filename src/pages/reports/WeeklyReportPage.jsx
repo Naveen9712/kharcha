@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { BarChart3, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BarsChart } from '../../components/charts/Charts'
 import { ExportMenu } from '../../components/common/ExportMenu'
 import { Badge, Button, Card, CardHeader, cx, PageHeader } from '../../components/common/ui'
@@ -17,11 +17,14 @@ function defaultWeekIndex(month, today) {
   return (weeks.find((w) => today >= w.start && today <= w.end) ?? weeks[0]).index
 }
 
+const shortRange = (w) => (w.start === w.end ? formatDisplayDate(w.start, 'd MMM') : `${formatDisplayDate(w.start, 'd')}–${formatDisplayDate(w.end, 'd MMM')}`)
+
 export default function WeeklyReportPage() {
   const { analyticsExpenses: expenses, ctx, today } = useData()
   const { selectedMonth, setSelectedMonth } = useUI()
   const [weekIndex, setWeekIndex] = useState(() => defaultWeekIndex(selectedMonth, today))
   const [pendingLast, setPendingLast] = useState(false)
+  const stripRef = useRef(null)
 
   useEffect(() => {
     if (pendingLast) {
@@ -32,6 +35,15 @@ export default function WeeklyReportPage() {
 
   const data = useMemo(() => buildWeeklyReport(expenses, ctx, selectedMonth, weekIndex, today), [expenses, ctx, selectedMonth, weekIndex, today])
   const { weeks, selected, report } = data
+
+  // Keep the selected week chip in view on phones (the strip scrolls sideways there).
+  useEffect(() => {
+    const strip = stripRef.current
+    const chip = strip?.querySelector(`[data-week="${selected.index}"]`)
+    if (!strip || !chip || strip.scrollWidth <= strip.clientWidth) return
+    const offset = chip.getBoundingClientRect().left - strip.getBoundingClientRect().left
+    strip.scrollTo({ left: Math.max(0, strip.scrollLeft + offset - (strip.clientWidth - chip.offsetWidth) / 2), behavior: 'smooth' })
+  }, [selected.index, selectedMonth])
   const maxWeek = Math.max(...weeks.map((w) => w.total), 1)
   const atLatest = selected.end >= today
 
@@ -61,16 +73,34 @@ export default function WeeklyReportPage() {
       <Card className="p-3">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" icon={ChevronLeft} onClick={prev} aria-label="Previous week" />
-          <div className="grid flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
+          {/* Phones: a swipeable row of fixed-width chips. Tablet/desktop: one column per week. */}
+          <div
+            ref={stripRef}
+            className="no-scrollbar flex min-w-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto py-0.5 sm:grid sm:snap-none sm:overflow-visible sm:py-0"
+            style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}
+          >
             {weeks.map((w) => {
               const active = w.index === selected.index
               return (
-                <button key={w.index} type="button" disabled={w.isFuture} onClick={() => setWeekIndex(w.index)} className={cx('relative flex flex-col items-start gap-1 overflow-hidden rounded-xl border p-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-40', active ? 'border-brand bg-brand-soft' : 'border-line hover:border-line-strong')}>
-                  <span className={cx('text-xs font-bold', active ? 'text-brand-ink' : 'text-ink')}>
-                    {w.label} {w.isPartial && <span className="font-medium text-muted">· {w.days}d</span>}
+                <button
+                  key={w.index}
+                  type="button"
+                  data-week={w.index}
+                  disabled={w.isFuture}
+                  onClick={() => setWeekIndex(w.index)}
+                  aria-pressed={active}
+                  aria-label={`${w.label}, ${w.rangeLabel}, ${formatINR(w.total)}`}
+                  className={cx(
+                    'relative flex w-[5.5rem] shrink-0 snap-start flex-col items-start gap-1 overflow-hidden rounded-xl border p-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:shrink',
+                    active ? 'border-brand bg-brand-soft' : 'border-line hover:border-line-strong',
+                  )}
+                >
+                  <span className={cx('whitespace-nowrap text-xs font-bold', active ? 'text-brand-ink' : 'text-ink')}>
+                    {w.label} {w.isPartial && <span className="hidden font-medium text-muted sm:inline">· {w.days}d</span>}
                   </span>
+                  <span className="whitespace-nowrap text-[11px] text-muted sm:hidden">{shortRange(w)}</span>
                   <span className="hidden text-[11px] text-muted sm:block">{w.rangeLabel}</span>
-                  <span className="text-xs font-bold text-ink tabular sm:text-sm">{formatINRCompact(w.total)}</span>
+                  <span className="whitespace-nowrap text-xs font-bold text-ink tabular sm:text-sm">{formatINRCompact(w.total)}</span>
                   <span className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-surface-2">
                     <motion.span className="block h-full rounded-full bg-brand" initial={{ width: 0 }} animate={{ width: `${(w.total / maxWeek) * 100}%` }} transition={{ duration: 0.5 }} />
                   </span>
@@ -90,7 +120,10 @@ export default function WeeklyReportPage() {
           {selected.isPartial && <Badge tone="owed">Partial week · {selected.days} days</Badge>}
           {selected.end >= today && selected.start <= today && <Badge tone="brand">In progress</Badge>}
         </div>
-        <ComparisonPill comparison={data.comparison} label={`the previous week (${formatDisplayDate(data.previous.start, 'dd MMM')}–${formatDisplayDate(data.previous.end, 'dd MMM')}: ${formatINR(data.previous.total)})`} />
+        <ComparisonPill
+          comparison={data.comparison}
+          label={`the previous week (${formatDisplayDate(data.previous.start, 'dd MMM')}–${formatDisplayDate(data.previous.end, 'dd MMM')}: ${formatINR(data.previous.total)})`}
+        />
       </div>
 
       {!report.count ? (

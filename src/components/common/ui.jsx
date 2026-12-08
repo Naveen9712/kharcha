@@ -136,7 +136,7 @@ export const AmountInput = forwardRef(function AmountInput({ className, invalid,
 export function Segmented({ options, value, onChange, size = 'md', className, ariaLabel }) {
   const id = useId()
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={cx('inline-flex rounded-xl border border-line bg-surface-2 p-1', className)}>
+    <div role="radiogroup" aria-label={ariaLabel} className={cx('no-scrollbar inline-flex max-w-full overflow-x-auto rounded-xl border border-line bg-surface-2 p-1', className)}>
       {options.map((o) => {
         const active = o.value === value
         const Icon = o.icon
@@ -149,7 +149,7 @@ export function Segmented({ options, value, onChange, size = 'md', className, ar
             onClick={() => onChange(o.value)}
             className={cx(
               'relative flex flex-1 items-center justify-center gap-1.5 rounded-lg font-semibold whitespace-nowrap transition-colors',
-              size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-xs sm:text-[13px]',
+              size === 'sm' ? 'h-8 px-2.5 text-xs sm:h-7' : 'h-9 px-3 text-xs sm:h-8 sm:text-[13px]',
               active ? (o.activeClass ?? 'text-ink') : 'text-muted hover:text-ink',
             )}
           >
@@ -273,7 +273,7 @@ export function Skeleton({ className }) {
 
 export function PageHeader({ title, description, actions, className }) {
   return (
-    <div className={cx('mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between', className)}>
+    <div className={cx('mb-6 flex flex-col gap-3 max-sm:[.gap-6>&]:mb-0 sm:flex-row sm:items-end sm:justify-between', className)}>
       <div>
         <h1 className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}
@@ -299,7 +299,7 @@ export function RankList({ rows, valueKey = 'total', emptyText = 'No data yet', 
                 <span className="truncate font-semibold text-ink">{r.name}</span>
                 {renderMeta && <span className="truncate text-xs text-muted">{renderMeta(r)}</span>}
               </span>
-              <span className="font-bold text-ink tabular">{formatINR(r[valueKey])}</span>
+              <span className="shrink-0 font-bold whitespace-nowrap text-ink tabular">{formatINR(r[valueKey])}</span>
             </div>
             <div className="mt-1.5 ml-6 h-1.5 overflow-hidden rounded-full bg-surface-2">
               <motion.div

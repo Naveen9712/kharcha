@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, CalendarRange, FileText, HandCoins, LayoutDashboard, PlusCircle, Receipt, Repeat, Settings, Sparkles, Tags, Users, CalendarClock } from 'lucide-react'
+import { BarChart3, CalendarDays, CalendarRange, FileText, HandCoins, LayoutDashboard, PlusCircle, Receipt, Repeat, Settings, Sparkles, Tags, Users, CalendarClock, MessageSquareHeart } from 'lucide-react'
 
 export const NAV_GROUPS = [
   {
@@ -31,6 +31,7 @@ export const NAV_GROUPS = [
       { to: '/people', label: 'People & Friends', icon: Users },
       { to: '/debts', label: 'Debts', icon: HandCoins },
       { to: '/recurring', label: 'Recurring', icon: Repeat },
+      { to: '/feedback', label: 'Feedback', icon: MessageSquareHeart },
       { to: '/settings', label: 'Settings', icon: Settings },
     ],
   },
@@ -50,6 +51,7 @@ const TITLES = {
   '/debts': 'Debts',
   '/recurring': 'Recurring Expenses',
   '/settings': 'Settings',
+  '/feedback': 'Feedback',
 }
 
 export const titleFor = (path) => (path.startsWith('/edit/') ? 'Edit Expense' : TITLES[path] ?? 'Kharcha')

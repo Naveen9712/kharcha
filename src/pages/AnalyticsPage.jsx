@@ -94,7 +94,11 @@ export default function AnalyticsPage() {
           </div>
         </Card>
         <Card>
-          <CardHeader icon={TrendingUp} title="Which categories increased?" subtitle={`${formatDisplayDate(changes.currentRange.start, 'dd MMM')}–${formatDisplayDate(changes.currentRange.end, 'dd MMM')} vs ${formatDisplayDate(changes.previousRange.start, 'dd MMM')}–${formatDisplayDate(changes.previousRange.end, 'dd MMM')}`} />
+          <CardHeader
+            icon={TrendingUp}
+            title="Which categories increased?"
+            subtitle={`${formatDisplayDate(changes.currentRange.start, 'dd MMM')}–${formatDisplayDate(changes.currentRange.end, 'dd MMM')} vs ${formatDisplayDate(changes.previousRange.start, 'dd MMM')}–${formatDisplayDate(changes.previousRange.end, 'dd MMM')}`}
+          />
           <div className="p-5 pt-3">
             {changes.rows.length ? (
               <ul className="divide-y divide-line">
@@ -104,10 +108,10 @@ export default function AnalyticsPage() {
                       <ColorDot color={c.color} />
                       <span className="truncate">{c.name}</span>
                     </span>
-                    <span className="flex items-center gap-3">
+                    <span className="flex shrink-0 items-center gap-2 sm:gap-3">
                       <span className="hidden text-xs text-muted tabular sm:inline">{formatINR(c.previous, { whole: true })} →</span>
                       <span className="font-bold text-ink tabular">{formatINR(c.current, { whole: true })}</span>
-                      <span className="w-16 text-right">{c.previous ? <Delta pct={c.pct} /> : <Badge tone="neutral">new</Badge>}</span>
+                      <span className="min-w-16 text-right">{c.previous ? <Delta pct={c.pct} /> : <Badge tone="neutral">new</Badge>}</span>
                     </span>
                   </li>
                 ))}
